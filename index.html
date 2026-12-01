@@ -568,6 +568,16 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-
 .share-check{width:20px;height:20px;border-radius:50%;border:1px solid var(--glass-brd);display:flex;align-items:center;justify-content:center;font-size:12px;color:#111;flex:none}
 .share-opt.on .share-check{background:#fff;border-color:#fff}
 .share-opt.on .share-check::after{content:"✓"}
+.share-perm{background:var(--glass);border:1px solid var(--glass-brd);border-radius:14px;padding:12px 14px;margin-top:8px}
+.share-perm-label{display:block;font-size:14px;font-weight:600;margin-bottom:8px}
+.share-perm-opts{display:flex;gap:6px}
+.share-perm-opts button{flex:1;padding:8px 4px;border-radius:99px;border:1px solid var(--glass-brd);background:transparent;color:#fff;font:500 12px var(--font);cursor:pointer;white-space:nowrap}
+.share-perm-opts button.on{background:#fff;color:#0a0a0c;border-color:#fff;font-weight:700}
+.prof-switch-row{display:flex;justify-content:flex-end;margin-top:16px}
+.prof-switch{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:99px;font-size:12.5px;font-weight:600;color:#fff;background:linear-gradient(135deg,rgba(255,255,255,.24),rgba(255,255,255,.08));box-shadow:inset 1px 1px 0 rgba(255,255,255,.36),inset -1px -1px 0 rgba(255,255,255,.08),0 10px 24px -12px rgba(0,0,0,.6);border:0;cursor:pointer;max-width:100%}
+.prof-switch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prof-switch svg{width:12px;height:12px;flex:none}
+.prof-switch-list{display:flex;flex-direction:column;gap:8px}
 
 /* ================= v84 Liquid Glass system ================= */
 :root{--glow-top:rgba(255,255,255,.20);--glow-bot:rgba(255,255,255,.08);--mint:#7be0a6;--coral:#ff9d8f}
@@ -1180,7 +1190,8 @@ nav.tabs{padding:0 16px calc(18px + env(safe-area-inset-bottom))}
   </section>
 
   <section class="view" id="view-expense">
-    <div class="view-banner" id="expViewBanner" hidden>Đang xem sổ của <b id="expViewBannerName">@...</b> (chỉ xem) <button type="button" class="link-btn" id="expViewBackBtn">Về sổ của tôi</button></div>
+    <div class="view-banner" id="expViewBanner" hidden>Đang xem sổ của <b id="expViewBannerName">@...</b> <span id="expViewBannerPerm">(chỉ xem)</span> <button type="button" class="link-btn" id="expViewBackBtn">Về sổ của tôi</button></div>
+    <div class="prof-switch-row"><button type="button" class="prof-switch" id="expProfSwitch"><span id="expProfSwitchLabel">Tôi</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button></div>
     <div class="exp-head2"><h1>Chi tiêu</h1><button type="button" class="exp-tchip" id="expTimeBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="4" y="5.5" width="16" height="14" rx="3.5"/><path d="M4 10h16M8.5 3.5v3M15.5 3.5v3"/></svg><span id="expTimeLabel">Tất cả</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="width:12px;height:12px"><path d="m7 10 5 5 5-5"/></svg></button></div>
     <div class="bezel exp-sum"><div class="core">
       <div class="exp-lab remain-l">Số dư</div>
@@ -1200,6 +1211,7 @@ nav.tabs{padding:0 16px calc(18px + env(safe-area-inset-bottom))}
   </section>
 
   <section class="view" id="view-food">
+    <div class="prof-switch-row"><button type="button" class="prof-switch" id="foodProfSwitch"><span id="foodProfSwitchLabel">Tôi</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button></div>
     <div class="food-head">
       <div>
         <span class="food-eyebrow">Ăn uống</span>
@@ -1427,14 +1439,19 @@ nav.tabs{padding:0 16px calc(18px + env(safe-area-inset-bottom))}
       <input type="file" id="profAvatarFile" accept="image/*" hidden />
       <button type="button" class="btn btn-red btn-block" id="profSaveBtn" style="margin-top:10px">Lưu profile</button>
     </div>
-    <div class="prof-sec"><h4>Chuyển sổ</h4><div id="profAccounts"></div></div>
     <div class="prof-sec"><h4>Mời theo username</h4>
       <div class="person-row"><input type="text" id="profInviteUser" placeholder="Nhập username" autocomplete="off" /><button type="button" class="btn btn-line" id="profInviteBtn">Mời</button></div>
       <div class="hint" id="profInviteMsg"></div>
     </div>
     <div class="prof-sec"><h4>Chia sẻ</h4>
-      <div class="share-opt" data-share="expense"><span>Chi tiêu · Chỉ xem</span><span class="share-check"></span></div>
-      <div class="share-opt" data-share="food"><span>Quán ăn · Chỉnh sửa chung</span><span class="share-check"></span></div>
+      <div class="share-perm" data-perm-sec="expense">
+        <span class="share-perm-label">Chi tiêu</span>
+        <span class="share-perm-opts"><button type="button" data-perm="off">Tắt</button><button type="button" data-perm="view">Chỉ xem</button><button type="button" data-perm="edit">Chỉnh sửa chung</button></span>
+      </div>
+      <div class="share-perm" data-perm-sec="food">
+        <span class="share-perm-label">Quán ăn</span>
+        <span class="share-perm-opts"><button type="button" data-perm="off">Tắt</button><button type="button" data-perm="view">Chỉ xem</button><button type="button" data-perm="edit">Chỉnh sửa chung</button></span>
+      </div>
       <button type="button" class="btn btn-red btn-block" id="profShareSaveBtn" style="margin-top:10px">Lưu chia sẻ</button>
       <div class="hint" id="profShareMsg"></div>
     </div>
@@ -1546,6 +1563,15 @@ nav.tabs{padding:0 16px calc(18px + env(safe-area-inset-bottom))}
     </div>
     <button type="button" class="btn btn-line btn-block" id="timeClearBtn" style="margin-top:12px">Xóa lọc</button>
   </div>
+</div>
+
+<div class="sheet" id="sheet-profswitch" role="dialog" aria-modal="true" aria-label="Đổi profile">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head"><h3>Đổi profile</h3><button type="button" class="sheet-close" data-close aria-label="Đóng">×</button></div>
+    <div class="sheet-body">
+      <div class="prof-switch-list" id="profSwitchList"></div>
+      <div class="hint" id="profSwitchHint" style="margin-top:10px">Đổi profile trong Cài đặt đã chuyển lên đây. Muốn đổi quyền chia sẻ, vào Profile → Chia sẻ.</div>
+    </div>
 </div>
 
 <div class="sheet" id="sheet-borrower" role="dialog" aria-modal="true" aria-label="Chọn người vay">
@@ -1993,10 +2019,16 @@ var foodFilter={cuisine:null, price:0, dist:"", sort:"name", favOnly:false, q:""
 var FOOD_DISTRICTS=["Hoàn Kiếm","Ba Đình","Đống Đa","Hai Bà Trưng","Cầu Giấy","Tây Hồ","Thanh Xuân"];
 var FOOD_CUISINES=["Việt","Hàn","Nhật","Trung","Á","Âu","Ăn vặt","Cafe"];
 var FOOD_SORT_LABELS={name:"Tên quán",dish:"Món ăn",priceAsc:"Mức giá thấp → cao",priceDesc:"Mức giá cao → thấp",dist:"Địa chỉ",rating:"Rating cao → thấp"};
-var sharePrefs={expense:true, food:false};
+var sharePrefs={expense:"view", food:"edit"};
+function normPerm(v, def){ if(v==="off"||v==="view"||v==="edit") return v; if(v===true) return def; return "off"; }
 function foodPriceLabel(p){ return p===1?"<50K":"<300K"; }
 function isFoodFav(id){ return foodFav.indexOf(id)>=0; }
-function foodAllMine(){ return foodSpots.concat(sharedFoodList); }
+function foodAllMine(){
+  if(viewingOwner) return sharedFoodList.filter(function(x){ return x.ownerUid===viewingOwner.uid; });
+  return foodSpots.concat(sharedFoodList);
+}
+function canEditFood(){ return !viewingOwner || ownerPerms.food==="edit"; }
+function canEditSpot(x){ if(!x||!x.ownerUid||!fbUser||x.ownerUid===fbUser.uid) return true; return x.perm!=="view"; }
 function isBlacklisted(id){ return foodBlack.some(function(x){ return x.seedRef===id; }); }
 function isFoodDeleted(id){ return foodDel.indexOf(id)>=0; }
 function foodBlackSeed(){
@@ -2117,9 +2149,9 @@ function foodCardHtml(x){
     act='<button type="button" class="food-act add" data-food-add="'+x.id+'">+ Thêm</button><button type="button" class="food-act black" data-food-black="'+x.id+'">Blacklist</button>';
     actions="";
   } else {
-    dir="del";
-    act='<button type="button" class="food-act del" data-food-del="'+x.id+'">Xóa</button>';
-    actions='<div class="food-acts"><button type="button" class="food-edit" data-food-edit="'+x.id+'">Sửa</button></div>';
+    dir=canEditSpot(x)?"del":"none";
+    act=canEditSpot(x)?'<button type="button" class="food-act del" data-food-del="'+x.id+'">Xóa</button>':"";
+    actions=canEditSpot(x)?'<div class="food-acts"><button type="button" class="food-edit" data-food-edit="'+x.id+'">Sửa</button></div>':"";
   }
   var tags='<div class="food-tags">'+badge+'<span class="food-tag">'+foodPriceLabel(x.price)+'</span></div>';
   var nearDist=foodTab==="near"&&x._distKm!=null?'<span class="food-dist">'+fmtKm(x._distKm)+'</span> · ':"";
@@ -2240,7 +2272,7 @@ function openFoodView(id){
     h+='<div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn btn-red btn-block" data-food-add="'+x.id+'" style="flex:1">+ Thêm</button><button type="button" class="btn btn-line btn-block" data-food-black="'+x.id+'" style="flex:1">Blacklist</button></div>';
     h+='<button type="button" class="btn btn-line btn-block" data-food-delseed="'+x.id+'" style="margin-top:8px;color:#e5484d;border-color:rgba(229,72,77,.5)">Xóa quán khỏi danh sách</button>';
   } else {
-    h+='<div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn btn-line btn-block" data-food-edit="'+x.id+'" style="flex:1">Sửa</button><button type="button" class="btn btn-red btn-block" data-food-del="'+x.id+'" style="flex:1">Xóa</button></div>';
+    if(canEditSpot(x)) h+='<div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="btn btn-line btn-block" data-food-edit="'+x.id+'" style="flex:1">Sửa</button><button type="button" class="btn btn-red btn-block" data-food-del="'+x.id+'" style="flex:1">Xóa</button></div>';
   }
   document.getElementById("sheetFoodViewTitle").textContent=x.name;
   document.getElementById("sheetFoodViewBody").innerHTML=h;
@@ -2486,10 +2518,10 @@ function autoFillFoodSpot(){
 /* --- Chia sẻ quán ăn (Firestore collection foodspots) --- */
 function mirrorFoodSpots(){
   if(!cloudAllowed()||!fbDb||!fbUser||fbUser.isAnonymous) return;
-  if(!sharePrefs.food||!mySharedWith.length) return;
+  if(sharePrefs.food==="off"||!mySharedWith.length) return;
   var batch=fbDb.batch();
   foodSpots.forEach(function(x){
-    batch.set(fbDb.collection("foodspots").doc(x.id), {ownerUid:fbUser.uid, ownerName:fbUsername||"", sharedWith:mySharedWith, name:x.name, dish:x.dish, price:x.price, addr:x.addr, dist:x.dist, cuisine:x.cuisine, rating:x.rating||null, maps:x.maps||"", tiktok:x.tiktok||"", updatedAt:x.updatedAt||new Date().toISOString()}, {merge:true});
+    batch.set(fbDb.collection("foodspots").doc(x.id), {ownerUid:fbUser.uid, ownerName:fbUsername||"", sharedWith:mySharedWith, perm:sharePrefs.food, name:x.name, dish:x.dish, price:x.price, addr:x.addr, dist:x.dist, cuisine:x.cuisine, rating:x.rating||null, maps:x.maps||"", tiktok:x.tiktok||"", updatedAt:x.updatedAt||new Date().toISOString()}, {merge:true});
   });
   batch.commit().catch(function(){});
 }
@@ -2526,7 +2558,7 @@ function saveSharePrefs(){
   var ref=userDocRef(); if(!ref) return;
   ref.set({sharePrefs:sharePrefs},{merge:true}).then(function(){
     var m=document.getElementById("profShareMsg"); if(m) m.textContent="Đã lưu chia sẻ.";
-    if(sharePrefs.food) mirrorFoodSpots();
+    if(sharePrefs.food!=="off") mirrorFoodSpots();
     else {
       fbDb.collection("foodspots").where("ownerUid","==",fbUser.uid).get().then(function(snap){
         var batch=fbDb.batch(); snap.forEach(function(doc){ batch.delete(doc.ref); }); return batch.commit();
@@ -3948,8 +3980,8 @@ function initFirebase(){
         fbDb.collection("usernames").where("uid","==",user.uid).limit(1).get().then(function(snap){
           fbUsername = snap.empty ? (user.displayName||"") : snap.docs[0].id;
           renderAccount();
-          loadMySharing().then(function(){ return loadMyInvites(); });
-        }).catch(function(){ fbUsername=user.displayName||""; renderAccount(); loadMySharing().then(function(){ return loadMyInvites(); }); });
+          loadMySharing().then(function(){ return loadMyInvites(); }).then(function(){ return refreshFoodSharing(); });
+        }).catch(function(){ fbUsername=user.displayName||""; renderAccount(); loadMySharing().then(function(){ return loadMyInvites(); }).then(function(){ return refreshFoodSharing(); }); });
       } else { fbUsername=null; viewingOwner=null; sharedExpList=[]; mySharedWith=[]; mySharedWithNames={}; mySharedWithMe=[]; myInvites=[]; myProfile={displayName:"", avatarUrl:""}; renderAccount(); }
     });
     renderAccount();
@@ -5498,7 +5530,7 @@ function loadMySharing(){
     mySharedWithMe=Array.isArray(d.sharedWithMe)?d.sharedWithMe:[];
     myProfile.displayName=d.displayName||"";
     myProfile.avatarUrl=d.avatarUrl||"";
-    if(d.sharePrefs&&typeof d.sharePrefs==="object"){ sharePrefs.expense=d.sharePrefs.expense!==false; sharePrefs.food=!!d.sharePrefs.food; } renderGreeting();
+    if(d.sharePrefs&&typeof d.sharePrefs==="object"){ sharePrefs.expense=normPerm(d.sharePrefs.expense,"view"); sharePrefs.food=normPerm(d.sharePrefs.food,"edit"); } renderGreeting(); updateProfSwitchLabels();
     return syncAcceptedInvites();
   }).catch(function(){});
 }
@@ -5549,10 +5581,12 @@ function renderSharedRow(e){
   var sub= settled ? "Đã trả hết" : ((+e.paidAmount||0)>0 ? "Đã trả "+fmt(e.paidAmount)+" đ · Còn "+fmt(rem)+" đ" : "Cho vay · "+esc(e.person||""));
   var st=settled?'<span class="exp-st">Đã trả hết ✓</span>':((+e.paidAmount||0)>0?'<span class="exp-st part">Còn '+fmt(rem)+' đ</span>':'<span class="exp-st un">Chưa trả</span>');
   var bar=(+e.paidAmount||0)>0&&!settled?'<div class="exp-bar"><i style="width:'+((+e.paidAmount||0)/(+e.amount||1)*100)+'%"></i></div>':"";
+  var repayBtn=(ownerPerms.expense==="edit"&&!settled)?'<button type="button" class="btn btn-line btn-block" data-shared-repay="'+e.id+'" style="margin-top:10px">Ghi trả</button>':"";
   var detail='<div class="exp-detail">'
     +'<div class="exp-drow"><span>Ngày</span><b>'+dstr+'</b></div>'
     +(e.person?'<div class="exp-drow"><span>Người vay</span><b>'+esc(e.person)+'</b></div>':"")
     +(thumb?'<div class="exp-dphoto">'+thumb+'</div>':"")
+    +repayBtn
     +'</div>';
   return '<div class="exp-row'+(settled?" settled":"")+'" data-exp-row="shared-'+e.id+'">'
     +'<div class="exp-row2'+(settled?" paid":"")+'" data-exp-toggle="shared-'+e.id+'">'
@@ -5560,13 +5594,43 @@ function renderSharedRow(e){
     +detail
     +'</div>';
 }
+function recordSharedRepay(loanId){
+  if(!viewingOwner||!fbDb) return;
+  var loan=null; sharedExpList.forEach(function(e){ if(String(e.id)===String(loanId)) loan=e; });
+  if(!loan) return;
+  var rem=Math.max(0,(+loan.amount||0)-(+loan.paidAmount||0));
+  if(rem<=0) return;
+  var raw=prompt("Ghi trả bao nhiêu? (còn "+fmt(rem)+" đ)", String(rem));
+  if(raw==null) return;
+  var amt=Math.floor(+String(raw).replace(/[^\d]/g,"")||0);
+  if(amt<=0||amt>rem){ toast("Số tiền không hợp lệ."); return; }
+  var ref=fbDb.collection("users").doc(viewingOwner.uid).collection("backup").doc("sync_expense");
+  ref.get().then(function(doc){
+    if(!doc.exists) throw new Error("no doc");
+    var data=doc.data().data||{};
+    var list=Array.isArray(data.list)?data.list:[];
+    var found=false;
+    list.forEach(function(e){ if(String(e.id)===String(loanId)){ e.paidAmount=Math.min(+e.amount||0,(+e.paidAmount||0)+amt); found=true; } });
+    if(!found) throw new Error("not found");
+    data.list=list;
+    return ref.set({updatedAt:new Date().toISOString(), data:data},{merge:true});
+  }).then(function(){
+    loan.paidAmount=Math.min(+loan.amount||0,(+loan.paidAmount||0)+amt);
+    renderExpense();
+    toast("Đã ghi nhận trả "+fmt(amt)+" đ");
+  }).catch(function(err){
+    toast(err&&err.code==="permission-denied"?"Chưa được sửa sổ này (quyền chỉ xem).":"Không ghi được khoản trả.");
+  });
+}
 function updateExpViewMode(){
   var banner=document.getElementById("expViewBanner");
   var bname=document.getElementById("expViewBannerName");
+  var bperm=document.getElementById("expViewBannerPerm");
   var ctaE=document.getElementById("ctaExpense"), ctaR=document.getElementById("ctaRepay");
   if(viewingOwner){
     if(banner) banner.hidden=false;
     if(bname) bname.textContent="@"+(viewingOwner.username||"");
+    if(bperm) bperm.textContent="("+(ownerPerms.expense==="edit"?"chỉnh sửa chung":"chỉ xem")+")";
     if(ctaE) ctaE.style.display="none";
     if(ctaR) ctaR.style.display="none";
   } else {
@@ -5576,21 +5640,31 @@ function updateExpViewMode(){
   }
 }
 function switchLedger(uid){
-  if(!uid || uid==="mine"){ viewingOwner=null; sharedExpList=[]; expFilter=null; vayMode="all"; updateExpViewMode(); renderExpense(); closeSheet(); return; }
+  if(!uid || uid==="mine"){
+    viewingOwner=null; ownerPerms={expense:"view", food:"edit"};
+    sharedExpList=[]; expFilter=null; vayMode="all";
+    updateExpViewMode(); updateProfSwitchLabels(); renderExpense(); renderFood(); closeSheet(); return;
+  }
   var o=null; mySharedWithMe.forEach(function(x){ if(x.uid===uid) o=x; });
   if(!o) return;
   if(!fbDb){ toast("Cần mạng để xem sổ được chia sẻ."); return; }
-  fbDb.collection("users").doc(o.uid).collection("backup").doc("sync_expense").get().then(function(doc){
-    if(!doc.exists){ toast("Sổ của @"+(o.username||"")+" chưa có dữ liệu chi tiêu."); return; }
-    var data=doc.data().data||{};
-    var list=Array.isArray(data.list)?data.list:[];
-    sharedExpList=list.filter(function(e){ return e.kind==="vay" && isMyLoan(e); });
+  loadOwnerPerms(o.uid).then(function(){
+    return fbDb.collection("users").doc(o.uid).collection("backup").doc("sync_expense").get();
+  }).then(function(doc){
     viewingOwner=o;
+    if(!doc.exists){ sharedExpList=[]; }
+    else {
+      var data=doc.data().data||{};
+      var list=Array.isArray(data.list)?data.list:[];
+      sharedExpList=list.filter(function(e){ return e.kind==="vay" && isMyLoan(e); });
+    }
     expFilter=null; vayMode="all";
     updateExpViewMode();
+    updateProfSwitchLabels();
     renderExpense();
+    renderFood();
     closeSheet();
-    toast("Đang xem sổ của @"+(o.username||"")+" (chỉ xem)");
+    toast("Đang xem sổ của @"+(o.username||"")+" ("+(ownerPerms.expense==="edit"?"chỉnh sửa chung":"chỉ xem")+")");
   }).catch(function(err){
     toast(err&&err.code==="permission-denied"?"Chưa xem được sổ này (cần cập nhật Firestore rules).":"Không tải được sổ được chia sẻ.");
   });
@@ -5613,6 +5687,7 @@ function inviteUsername(){
       var names={}; Object.keys(mySharedWithNames).forEach(function(k){ names[k]=mySharedWithNames[k]; }); names[toUid]=name;
       return ref.set({sharedWith:sw, sharedWithNames:names},{merge:true}).then(function(){
         mySharedWith=sw; mySharedWithNames=names;
+        mirrorFoodSpots();
         if(inp) inp.value="";
         if(msg) msg.textContent="Đã gửi lời mời cho @"+name+". Họ chấp nhận là cả hai đều xem được sổ của nhau.";
         renderProfileSheet();
@@ -5637,6 +5712,7 @@ function acceptInvite(id){
     if(!names[iv.fromUid]) names[iv.fromUid]=iv.fromUsername||"";
     return ref.set({sharedWithMe:list, sharedWith:sw, sharedWithNames:names},{merge:true}).then(function(){
       mySharedWithMe=list; mySharedWith=sw; mySharedWithNames=names;
+      mirrorFoodSpots();
       myInvites=myInvites.filter(function(x){ return x.id!==id; });
       renderProfileSheet();
       toast("Đã chấp nhận chia sẻ từ @"+(iv.fromUsername||"")+" — giờ cả hai đều xem được sổ của nhau.");
@@ -5678,6 +5754,7 @@ function syncAcceptedInvites(){
     if(!changed) return;
     return ref.set({sharedWithMe:listMe, sharedWith:sw, sharedWithNames:names},{merge:true}).then(function(){
       mySharedWithMe=listMe; mySharedWith=sw; mySharedWithNames=names; renderProfileSheet();
+      mirrorFoodSpots();
     });
   }).catch(function(){});
 }
@@ -5709,16 +5786,12 @@ function renderProfileSheet(){
   if(nm) nm.textContent="@"+(uname||"...");
   if(sb) sb.textContent=((disp && disp!==uname) ? disp+" · " : "")+(fbUser&&fbUser.email?fbUser.email:"");
   var dn=document.getElementById("profDisplayName"); if(dn && !dn.value) dn.value=myProfile.displayName||"";
-  var acc=document.getElementById("profAccounts");
-  if(acc){
-    var html='<button type="button" class="prof-acc'+(!viewingOwner?" on":"")+'" data-prof-acc="mine"><span class="nm">Tôi</span><span class="tag">'+(viewingOwner?"":"đang xem")+'</span></button>';
-    mySharedWithMe.forEach(function(o){
-      ensurePeerName(o.uid);
-      html+='<button type="button" class="prof-acc'+(viewingOwner&&viewingOwner.uid===o.uid?" on":"")+'" data-prof-acc="'+o.uid+'"><span class="nm">'+esc(peerLabel(o.uid,o.username,o.displayName))+'</span><span class="tag">'+(viewingOwner&&viewingOwner.uid===o.uid?"đang xem":"chỉ xem")+'</span></button>';
+  try{ document.querySelectorAll(".share-perm").forEach(function(row){
+    var sec=row.dataset.permSec;
+    row.querySelectorAll("[data-perm]").forEach(function(b){
+      b.classList.toggle("on", sharePrefs[sec]===b.dataset.perm);
     });
-    if(!mySharedWithMe.length) html+='<div class="hint">Chưa có ai chia sẻ sổ với anh.</div>';
-    acc.innerHTML=html;
-  }
+  }); }catch(e){}
   var invSec=document.getElementById("profInvitesSec"), invBox=document.getElementById("profInvites");
   if(invSec && invBox){
     if(myInvites.length){
@@ -5728,8 +5801,11 @@ function renderProfileSheet(){
       }).join("");
     } else { invSec.hidden=true; invBox.innerHTML=""; }
   }
-  try{ document.querySelectorAll("[data-share]").forEach(function(el){
-    el.classList.toggle("on", !!sharePrefs[el.dataset.share]);
+  try{ document.querySelectorAll(".share-perm").forEach(function(row){
+    var sec=row.dataset.permSec;
+    row.querySelectorAll("[data-perm]").forEach(function(b){
+      b.classList.toggle("on", sharePrefs[sec]===b.dataset.perm);
+    });
   }); }catch(e){}
   var shSec=document.getElementById("profSharedSec"), shBox=document.getElementById("profShared");
   if(shSec && shBox){
@@ -6173,6 +6249,8 @@ document.getElementById("expenseForm").addEventListener("submit", function(ev){
   });
 });
 document.getElementById("expList").addEventListener("click", function(e){
+  var rep=e.target.closest("[data-shared-repay]");
+  if(rep){ recordSharedRepay(rep.getAttribute("data-shared-repay")); return; }
   var kind=e.target.closest("[data-exp-kind]");
   if(kind){ toggleExpKind(+kind.getAttribute("data-exp-kind")); return; }
   var pay=e.target.closest("[data-exp-pay]");
@@ -6225,7 +6303,36 @@ document.getElementById("profSaveBtn").addEventListener("click", function(){
   var p2 = ref ? ref.set({displayName:name},{merge:true}).catch(function(){}) : Promise.resolve();
   Promise.all([p1,p2]).then(done);
 });
-document.getElementById("profAccounts").addEventListener("click", function(e){
+var ownerPerms={expense:"view", food:"edit"};
+function profSwitchLabel(){ return viewingOwner?peerLabel(viewingOwner.uid,viewingOwner.username,viewingOwner.displayName):"Tôi"; }
+function updateProfSwitchLabels(){
+  var t=profSwitchLabel();
+  var a=document.getElementById("expProfSwitchLabel"); if(a) a.textContent=t;
+  var b=document.getElementById("foodProfSwitchLabel"); if(b) b.textContent=t;
+  var add=document.getElementById("foodAddBtn"); if(add) add.style.display=viewingOwner?"none":"";
+}
+function openProfSwitch(){
+  var list=document.getElementById("profSwitchList"); if(!list) return;
+  var html='<button type="button" class="prof-acc'+(!viewingOwner?" on":"")+'" data-prof-acc="mine"><span class="nm">Tôi</span><span class="tag">'+(viewingOwner?"":"đang xem")+'</span></button>';
+  mySharedWithMe.forEach(function(o){
+    ensurePeerName(o.uid);
+    html+='<button type="button" class="prof-acc'+(viewingOwner&&viewingOwner.uid===o.uid?" on":"")+'" data-prof-acc="'+o.uid+'"><span class="nm">'+esc(peerLabel(o.uid,o.username,o.displayName))+'</span><span class="tag">'+(viewingOwner&&viewingOwner.uid===o.uid?"đang xem":"")+'</span></button>';
+  });
+  if(!mySharedWithMe.length) html+='<div class="hint">Chưa có ai chia sẻ sổ với anh.</div>';
+  list.innerHTML=html;
+  openSheet("sheet-profswitch");
+}
+function loadOwnerPerms(uid){
+  if(!uid||!fbDb){ ownerPerms={expense:"view", food:"edit"}; return Promise.resolve(); }
+  return fbDb.collection("users").doc(uid).get().then(function(doc){
+    var d=doc.exists?doc.data():{};
+    var sp=(d.sharePrefs&&typeof d.sharePrefs==="object")?d.sharePrefs:{};
+    ownerPerms={expense:normPerm(sp.expense,"view"), food:normPerm(sp.food,"edit")};
+  }).catch(function(){ ownerPerms={expense:"view", food:"edit"}; });
+}
+document.getElementById("expProfSwitch").addEventListener("click", function(){ openProfSwitch(); });
+document.getElementById("foodProfSwitch").addEventListener("click", function(){ openProfSwitch(); });
+document.getElementById("profSwitchList").addEventListener("click", function(e){
   var b=e.target.closest("[data-prof-acc]"); if(!b) return;
   switchLedger(b.getAttribute("data-prof-acc"));
 });
@@ -6335,10 +6442,11 @@ on("sheetFoodViewBody","click", function(e){
   var ed2=e.target.closest("[data-food-edit]");
   if(ed2){ closeSheet(); openFoodSpotForm(ed2.dataset.foodEdit); return; }
 });
-document.querySelectorAll("[data-share]").forEach(function(el){
-  el.addEventListener("click", function(){
-    var k=el.dataset.share; sharePrefs[k]=!sharePrefs[k];
-    el.classList.toggle("on", sharePrefs[k]);
+document.querySelectorAll(".share-perm [data-perm]").forEach(function(b){
+  b.addEventListener("click", function(){
+    var row=b.closest(".share-perm"); if(!row) return;
+    var sec=row.dataset.permSec; sharePrefs[sec]=b.dataset.perm;
+    row.querySelectorAll("[data-perm]").forEach(function(x){ x.classList.toggle("on", x===b); });
   });
 });
 on("profShareSaveBtn","click", saveSharePrefs);
