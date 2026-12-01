@@ -3276,7 +3276,7 @@ function renderNextMaint(){
     var g=MAINT_GROUPS.find(function(x){ return (GROUP_OF[d.id]||"engine")===x.id; });
     items.push({d:d,st:st,rem:rem,grp:g?g.name:"",pct:st.pct||0});
   });
-  items.sort(function(a,b){ return (b.pct-a.pct)||(a.rem-b.rem); });
+  items.sort(function(a,b){ return a.rem-b.rem; });
   var top=items.slice(0,3);
   if(!top.length){ cars.innerHTML=""; if(dots) dots.innerHTML=""; return; }
   cars.innerHTML=top.map(function(it,i){
@@ -5458,6 +5458,22 @@ var mySharedWithNames={};
 var mySharedWithMe=[];
 var myInvites=[];
 var myProfile={displayName:"", avatarUrl:""};
+var peerNames={}; var peerTried={};
+function peerLabel(uid, username, displayName){
+  var dn=displayName||peerNames[uid]||"";
+  var un=username||"";
+  if(dn&&un) return dn+" (@"+un+")";
+  if(un) return "@"+un;
+  if(dn) return dn;
+  return uid?("@"+uid):"@";
+}
+function ensurePeerName(uid){
+  if(!uid||peerNames[uid]||peerTried[uid]||!fbDb) return;
+  peerTried[uid]=true;
+  fbDb.collection("users").doc(uid).get().then(function(doc){
+    if(doc.exists){ var d=doc.data(); if(d.displayName) peerNames[uid]=d.displayName; }
+  }).catch(function(){}).then(function(){ renderProfileSheet(); });
+}
 function userDocRef(){ return (fbDb && fbUser && !fbUser.isAnonymous) ? fbDb.collection("users").doc(fbUser.uid) : null; }
 function myNamesForMatch(){
   var names=[];
@@ -5483,6 +5499,7 @@ function loadMySharing(){
     myProfile.displayName=d.displayName||"";
     myProfile.avatarUrl=d.avatarUrl||"";
     if(d.sharePrefs&&typeof d.sharePrefs==="object"){ sharePrefs.expense=d.sharePrefs.expense!==false; sharePrefs.food=!!d.sharePrefs.food; } renderGreeting();
+    return syncAcceptedInvites();
   }).catch(function(){});
 }
 function loadMyInvites(){
@@ -5590,14 +5607,14 @@ function inviteUsername(){
     var toUid=doc.data().uid;
     if(!toUid) throw new Error("Username này chưa gắn tài khoản.");
     if(mySharedWith.indexOf(toUid)>=0) throw new Error("Anh đã chia sẻ với @"+name+" rồi.");
-    return fbDb.collection("invites").add({fromUid:fbUser.uid, fromUsername:fbUsername||"", toUid:toUid, toUsername:name, status:"pending", createdAt:new Date().toISOString()}).then(function(){
+    return fbDb.collection("invites").add({fromUid:fbUser.uid, fromUsername:fbUsername||"", fromDisplayName:(myProfile.displayName||(fbUser&&fbUser.displayName)||""), toUid:toUid, toUsername:name, status:"pending", createdAt:new Date().toISOString()}).then(function(){
       var ref=userDocRef();
       var sw=mySharedWith.slice(); sw.push(toUid);
       var names={}; Object.keys(mySharedWithNames).forEach(function(k){ names[k]=mySharedWithNames[k]; }); names[toUid]=name;
       return ref.set({sharedWith:sw, sharedWithNames:names},{merge:true}).then(function(){
         mySharedWith=sw; mySharedWithNames=names;
         if(inp) inp.value="";
-        if(msg) msg.textContent="Đã gửi lời mời cho @"+name+". Họ chấp nhận là xem được sổ của anh.";
+        if(msg) msg.textContent="Đã gửi lời mời cho @"+name+". Họ chấp nhận là cả hai đều xem được sổ của nhau.";
         renderProfileSheet();
       });
     });
@@ -5613,14 +5630,56 @@ function acceptInvite(id){
   fbDb.collection("invites").doc(id).update({status:"accepted"}).then(function(){
     var ref=userDocRef();
     var list=mySharedWithMe.slice();
-    if(!list.some(function(o){ return o.uid===iv.fromUid; })) list.push({uid:iv.fromUid, username:iv.fromUsername||""});
-    return ref.set({sharedWithMe:list},{merge:true}).then(function(){
-      mySharedWithMe=list;
+    if(!list.some(function(o){ return o.uid===iv.fromUid; })) list.push({uid:iv.fromUid, username:iv.fromUsername||"", displayName:iv.fromDisplayName||""});
+    var sw=mySharedWith.slice();
+    if(sw.indexOf(iv.fromUid)<0) sw.push(iv.fromUid);
+    var names={}; Object.keys(mySharedWithNames).forEach(function(k){ names[k]=mySharedWithNames[k]; });
+    if(!names[iv.fromUid]) names[iv.fromUid]=iv.fromUsername||"";
+    return ref.set({sharedWithMe:list, sharedWith:sw, sharedWithNames:names},{merge:true}).then(function(){
+      mySharedWithMe=list; mySharedWith=sw; mySharedWithNames=names;
       myInvites=myInvites.filter(function(x){ return x.id!==id; });
       renderProfileSheet();
-      toast("Đã chấp nhận chia sẻ từ @"+(iv.fromUsername||""));
+      toast("Đã chấp nhận chia sẻ từ @"+(iv.fromUsername||"")+" — giờ cả hai đều xem được sổ của nhau.");
     });
   }).catch(function(err){ toast(err&&err.code==="permission-denied"?"Chia sẻ chưa bật trên Firebase (cần cập nhật Firestore rules).":"Không chấp nhận được lời mời."); });
+}
+function syncAcceptedInvites(){
+  if(!fbDb || !fbUser || fbUser.isAnonymous) return Promise.resolve();
+  var ref=userDocRef(); if(!ref) return Promise.resolve();
+  var outP=fbDb.collection("invites").where("fromUid","==",fbUser.uid).get().catch(function(){ return null; });
+  var inP=fbDb.collection("invites").where("toUid","==",fbUser.uid).get().catch(function(){ return null; });
+  return Promise.all([outP,inP]).then(function(snaps){
+    var changed=false;
+    var listMe=mySharedWithMe.slice();
+    var sw=mySharedWith.slice();
+    var names={}; Object.keys(mySharedWithNames).forEach(function(k){ names[k]=mySharedWithNames[k]; });
+    var outSnap=snaps[0], inSnap=snaps[1];
+    if(outSnap) outSnap.forEach(function(doc){
+      var d=doc.data();
+      if(d.status!=="accepted" || !d.toUid) return;
+      if(!listMe.some(function(o){ return o.uid===d.toUid; })){
+        listMe.push({uid:d.toUid, username:d.toUsername||"", displayName:""});
+        changed=true;
+      }
+    });
+    if(inSnap) inSnap.forEach(function(doc){
+      var d=doc.data();
+      if(d.status!=="accepted" || !d.fromUid) return;
+      if(sw.indexOf(d.fromUid)<0){
+        sw.push(d.fromUid);
+        if(!names[d.fromUid]) names[d.fromUid]=d.fromUsername||"";
+        changed=true;
+      }
+      if(!listMe.some(function(o){ return o.uid===d.fromUid; })){
+        listMe.push({uid:d.fromUid, username:d.fromUsername||"", displayName:d.fromDisplayName||""});
+        changed=true;
+      }
+    });
+    if(!changed) return;
+    return ref.set({sharedWithMe:listMe, sharedWith:sw, sharedWithNames:names},{merge:true}).then(function(){
+      mySharedWithMe=listMe; mySharedWith=sw; mySharedWithNames=names; renderProfileSheet();
+    });
+  }).catch(function(){});
 }
 function declineInvite(id){
   if(!fbDb) return;
@@ -5652,9 +5711,10 @@ function renderProfileSheet(){
   var dn=document.getElementById("profDisplayName"); if(dn && !dn.value) dn.value=myProfile.displayName||"";
   var acc=document.getElementById("profAccounts");
   if(acc){
-    var html='<button type="button" class="prof-acc'+(!viewingOwner?" on":"")+'" data-prof-acc="mine"><span class="nm">Của tôi</span><span class="tag">'+(viewingOwner?"":"đang xem")+'</span></button>';
+    var html='<button type="button" class="prof-acc'+(!viewingOwner?" on":"")+'" data-prof-acc="mine"><span class="nm">Tôi</span><span class="tag">'+(viewingOwner?"":"đang xem")+'</span></button>';
     mySharedWithMe.forEach(function(o){
-      html+='<button type="button" class="prof-acc'+(viewingOwner&&viewingOwner.uid===o.uid?" on":"")+'" data-prof-acc="'+o.uid+'"><span class="nm">@'+esc(o.username||"")+'</span><span class="tag">'+(viewingOwner&&viewingOwner.uid===o.uid?"đang xem":"chỉ xem")+'</span></button>';
+      ensurePeerName(o.uid);
+      html+='<button type="button" class="prof-acc'+(viewingOwner&&viewingOwner.uid===o.uid?" on":"")+'" data-prof-acc="'+o.uid+'"><span class="nm">'+esc(peerLabel(o.uid,o.username,o.displayName))+'</span><span class="tag">'+(viewingOwner&&viewingOwner.uid===o.uid?"đang xem":"chỉ xem")+'</span></button>';
     });
     if(!mySharedWithMe.length) html+='<div class="hint">Chưa có ai chia sẻ sổ với anh.</div>';
     acc.innerHTML=html;
@@ -5676,8 +5736,9 @@ function renderProfileSheet(){
     if(mySharedWith.length){
       shSec.hidden=false;
       shBox.innerHTML=mySharedWith.map(function(uid){
-        var un=mySharedWithNames[uid]||uid;
-        return '<div class="prof-row"><span class="nm">@'+esc(un)+'</span><button type="button" class="btn btn-ghost btn-sm" data-revoke="'+uid+'">Thu hồi</button></div>';
+        var un=mySharedWithNames[uid]||"";
+        ensurePeerName(uid);
+        return '<div class="prof-row"><span class="nm">'+esc(peerLabel(uid,un,""))+'</span><button type="button" class="btn btn-ghost btn-sm" data-revoke="'+uid+'">Thu hồi</button></div>';
       }).join("");
     } else { shSec.hidden=true; shBox.innerHTML=""; }
   }
