@@ -3274,9 +3274,9 @@ function renderNextMaint(){
     var st=itemStatus(d);
     var rem=(st.remain!=null)?st.remain:(st.remainDays!=null?st.remainDays:1e9);
     var g=MAINT_GROUPS.find(function(x){ return (GROUP_OF[d.id]||"engine")===x.id; });
-    items.push({d:d,st:st,rem:rem,grp:g?g.name:"",pct:st.pct||0});
+    items.push({d:d,st:st,rem:rem,isTime:st.type==="time"?1:0,grp:g?g.name:"",pct:st.pct||0});
   });
-  items.sort(function(a,b){ return a.rem-b.rem; });
+  items.sort(function(a,b){ return (a.isTime-b.isTime)||(a.rem-b.rem); });
   var top=items.slice(0,3);
   if(!top.length){ cars.innerHTML=""; if(dots) dots.innerHTML=""; return; }
   cars.innerHTML=top.map(function(it,i){
