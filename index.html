@@ -2551,7 +2551,7 @@ function pullSharedFoodEdits(){
   }).catch(function(){});
 }
 function refreshFoodSharing(){
-  return loadSharedFood().then(function(){ return pullSharedFoodEdits(); }).then(function(){ renderFood(); });
+  return loadSharedFood().then(function(){ return pullSharedFoodEdits(); }).then(function(){ if(sharePrefs.food!=="off") mirrorFoodSpots(); renderFood(); });
 }
 function saveSharePrefs(){
   if(!fbDb||!fbUser||fbUser.isAnonymous){ toast("Đăng nhập để chia sẻ."); return; }
@@ -3969,9 +3969,42 @@ function initFirebase(){
     return;
   }
   var attach=function(){
+var LS_LASTUID="vision110_lastuid_v1";
+function udKey(base, uid){ return base+"__"+uid; }
+function swapUserData(newUid){
+  if(!newUid) return;
+  var oldUid=null; try{ oldUid=localStorage.getItem(LS_LASTUID)||null; }catch(e){}
+  if(oldUid===newUid) return;
+  var lists=[
+    {k:LS_EXPENSE, get:function(){ return expenseList; }, set:function(v){ expenseList=v; }, def:[]},
+    {k:LS_EARNING, get:function(){ return earningList; }, set:function(v){ earningList=v; }, def:[]},
+    {k:LS_EXP_NAMES, get:function(){ return expNames; }, set:function(v){ expNames=v; }, def:[]},
+    {k:LS_EXP_PAYMENTS, get:function(){ return expPayments; }, set:function(v){ expPayments=v; }, def:[]},
+    {k:LS_FOODSPOTS, get:function(){ return foodSpots; }, set:function(v){ foodSpots=v; }, def:[]},
+    {k:LS_FOODFAV, get:function(){ return foodFav; }, set:function(v){ foodFav=v; }, def:[]},
+    {k:LS_FOODBLACK, get:function(){ return foodBlack; }, set:function(v){ foodBlack=v; }, def:[]},
+    {k:LS_FOODDEL, get:function(){ return foodDel; }, set:function(v){ foodDel=v; }, def:[]},
+    {k:LS_WEIGHT, get:function(){ return weightEntries; }, set:function(v){ weightEntries=v; }, def:[]},
+    {k:LS_FOODLOG, get:function(){ return foodLog; }, set:function(v){ foodLog=v; }, def:{}}
+  ];
+  if(oldUid){
+    lists.forEach(function(it){ try{ localStorage.setItem(udKey(it.k, oldUid), JSON.stringify(it.get())); }catch(e){} });
+  }
+  lists.forEach(function(it){
+    var nv=null, has=false;
+    try{ var raw=localStorage.getItem(udKey(it.k, newUid)); if(raw!==null){ nv=JSON.parse(raw); has=true; } }catch(e){}
+    if(has){ it.set(nv); }
+    else if(!oldUid){ try{ localStorage.setItem(udKey(it.k, newUid), JSON.stringify(it.get())); }catch(e){} }
+    else { it.set(it.def); }
+    try{ localStorage.setItem(it.k, JSON.stringify(it.get())); }catch(e){}
+  });
+  try{ localStorage.setItem(LS_LASTUID, newUid); }catch(e){}
+  try{ renderAll(); }catch(e){}
+}
     fbAuth.onAuthStateChanged(function(user){
       if(guestMode) return;
       fbUser=user||null;
+      if(user && !user.isAnonymous) swapUserData(user.uid);
       if(user && !user.isAnonymous) initialSync();
       if(user && user.isAnonymous){
         fbUsername="Khách";
@@ -5671,8 +5704,12 @@ function switchLedger(uid){
   if(!o) return;
   if(!fbDb){ toast("Cần mạng để xem sổ được chia sẻ."); return; }
   loadOwnerPerms(o.uid).then(function(){
-    return fbDb.collection("users").doc(o.uid).collection("backup").doc("sync_expense").get();
-  }).then(function(doc){
+    return Promise.all([
+      fbDb.collection("users").doc(o.uid).collection("backup").doc("sync_expense").get(),
+      loadSharedFood()
+    ]);
+  }).then(function(res){
+    var doc=res[0];
     viewingOwner=o;
     if(!doc.exists){ sharedExpList=[]; }
     else {
