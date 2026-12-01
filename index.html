@@ -3971,6 +3971,57 @@ function initFirebase(){
   var attach=function(){
 var LS_LASTUID="vision110_lastuid_v1";
 function udKey(base, uid){ return base+"__"+uid; }
+function swapBikeData(oldUid, newUid){
+  function bkKey(base, id, uid){ return base+"_"+id+"__"+uid; }
+  if(oldUid){
+    try{ localStorage.setItem(udKey(LS_BIKES, oldUid), JSON.stringify(bikes)); }catch(e){}
+    try{ localStorage.setItem(udKey(LS_ACTIVE_BIKE, oldUid), JSON.stringify(activeBikeId)); }catch(e){}
+    bikes.forEach(function(bk){
+      try{ localStorage.setItem(bkKey(LS_ODO, bk.id, oldUid), JSON.stringify(load(bikeOdoKey(bk.id), []))); }catch(e){}
+      try{ localStorage.setItem(bkKey(LS_MAINT, bk.id, oldUid), JSON.stringify(load(bikeMaintKey(bk.id), {intervals:{}, last:{}}))); }catch(e){}
+      try{ localStorage.setItem(bkKey(LS_HIST, bk.id, oldUid), JSON.stringify(load(bikeHistKey(bk.id), []))); }catch(e){}
+    });
+    try{ localStorage.setItem(udKey(LS_SYNC, oldUid), JSON.stringify(syncState())); }catch(e){}
+  }
+  var nb=null, has=false;
+  try{ var raw=localStorage.getItem(udKey(LS_BIKES, newUid)); if(raw!==null){ nb=JSON.parse(raw); has=true; } }catch(e){}
+  if(has){ bikes=nb; }
+  else if(!oldUid){ try{ localStorage.setItem(udKey(LS_BIKES, newUid), JSON.stringify(bikes)); }catch(e){} }
+  else { bikes=[{id:DEFAULT_BIKE_ID, name:"Honda Vision 110", builtin:true}]; }
+  if(!Array.isArray(bikes)||!bikes.length) bikes=[{id:DEFAULT_BIKE_ID, name:"Honda Vision 110", builtin:true}];
+  try{ localStorage.setItem(LS_BIKES, JSON.stringify(bikes)); }catch(e){}
+  var na=null, hasA=false;
+  try{ var rawA=localStorage.getItem(udKey(LS_ACTIVE_BIKE, newUid)); if(rawA!==null){ na=JSON.parse(rawA); hasA=true; } }catch(e){}
+  if(hasA){ activeBikeId=na; }
+  else if(!oldUid){ try{ localStorage.setItem(udKey(LS_ACTIVE_BIKE, newUid), JSON.stringify(activeBikeId)); }catch(e){} }
+  else { activeBikeId=bikes[0].id; }
+  if(typeof activeBikeId!=="string"||!bikes.some(function(b){ return b.id===activeBikeId; })) activeBikeId=bikes[0].id;
+  try{ localStorage.setItem(LS_ACTIVE_BIKE, JSON.stringify(activeBikeId)); }catch(e){}
+  try{ ensurePresets(); }catch(e){}
+  bikes.forEach(function(bk){
+    var od=null, hasO=false;
+    try{ var rO=localStorage.getItem(bkKey(LS_ODO, bk.id, newUid)); if(rO!==null){ od=JSON.parse(rO); hasO=true; } }catch(e){}
+    if(hasO){ try{ localStorage.setItem(bikeOdoKey(bk.id), JSON.stringify(od)); }catch(e){} }
+    else if(!oldUid){ try{ localStorage.setItem(bkKey(LS_ODO, bk.id, newUid), JSON.stringify(load(bikeOdoKey(bk.id), []))); }catch(e){} }
+    else { try{ localStorage.setItem(bikeOdoKey(bk.id), JSON.stringify([])); }catch(e){} }
+    var mt=null, hasM=false;
+    try{ var rM=localStorage.getItem(bkKey(LS_MAINT, bk.id, newUid)); if(rM!==null){ mt=JSON.parse(rM); hasM=true; } }catch(e){}
+    if(hasM){ try{ localStorage.setItem(bikeMaintKey(bk.id), JSON.stringify(mt)); }catch(e){} }
+    else if(!oldUid){ try{ localStorage.setItem(bkKey(LS_MAINT, bk.id, newUid), JSON.stringify(load(bikeMaintKey(bk.id), {intervals:{}, last:{}}))); }catch(e){} }
+    else { try{ localStorage.setItem(bikeMaintKey(bk.id), JSON.stringify({intervals:{}, last:{}})); }catch(e){} }
+    var hs=null, hasH=false;
+    try{ var rH=localStorage.getItem(bkKey(LS_HIST, bk.id, newUid)); if(rH!==null){ hs=JSON.parse(rH); hasH=true; } }catch(e){}
+    if(hasH){ try{ localStorage.setItem(bikeHistKey(bk.id), JSON.stringify(hs)); }catch(e){} }
+    else if(!oldUid){ try{ localStorage.setItem(bkKey(LS_HIST, bk.id, newUid), JSON.stringify(load(bikeHistKey(bk.id), []))); }catch(e){} }
+    else { try{ localStorage.setItem(bikeHistKey(bk.id), JSON.stringify([])); }catch(e){} }
+  });
+  var sy=null, hasS=false;
+  try{ var rS=localStorage.getItem(udKey(LS_SYNC, newUid)); if(rS!==null){ sy=JSON.parse(rS); hasS=true; } }catch(e){}
+  if(hasS){ setSyncState(sy); }
+  else if(!oldUid){ try{ localStorage.setItem(udKey(LS_SYNC, newUid), JSON.stringify(syncState())); }catch(e){} }
+  else { setSyncState({}); }
+  try{ loadBikeData(activeBikeId); }catch(e){}
+}
 function swapUserData(newUid){
   if(!newUid) return;
   var oldUid=null; try{ oldUid=localStorage.getItem(LS_LASTUID)||null; }catch(e){}
@@ -3985,7 +4036,10 @@ function swapUserData(newUid){
     {k:LS_FOODBLACK, get:function(){ return foodBlack; }, set:function(v){ foodBlack=v; }, def:[]},
     {k:LS_FOODDEL, get:function(){ return foodDel; }, set:function(v){ foodDel=v; }, def:[]},
     {k:LS_WEIGHT, get:function(){ return weightEntries; }, set:function(v){ weightEntries=v; }, def:[]},
-    {k:LS_FOODLOG, get:function(){ return foodLog; }, set:function(v){ foodLog=v; }, def:{}}
+    {k:LS_FOODLOG, get:function(){ return foodLog; }, set:function(v){ foodLog=v; }, def:{}},
+    {k:LS_HSET, get:function(){ return hSettings; }, set:function(v){ hSettings=v; }, def:{heightM:1.76, age:22, activity:"light", goalKg:null}},
+    {k:LS_GOALS, get:function(){ return load(LS_GOALS,{}); }, set:function(v){ try{ localStorage.setItem(LS_GOALS, JSON.stringify(v)); }catch(e){} }, def:{}},
+    {k:LS_BGCOLOR, get:function(){ return load(LS_BGCOLOR, BG_DEFAULT); }, set:function(v){ try{ localStorage.setItem(LS_BGCOLOR, JSON.stringify(v)); }catch(e){} }, def:BG_DEFAULT}
   ];
   if(oldUid){
     lists.forEach(function(it){ try{ localStorage.setItem(udKey(it.k, oldUid), JSON.stringify(it.get())); }catch(e){} });
@@ -3998,6 +4052,7 @@ function swapUserData(newUid){
     else { it.set(it.def); }
     try{ localStorage.setItem(it.k, JSON.stringify(it.get())); }catch(e){}
   });
+  try{ swapBikeData(oldUid, newUid); }catch(e){}
   try{ localStorage.setItem(LS_LASTUID, newUid); }catch(e){}
   try{ renderAll(); }catch(e){}
 }
@@ -4006,6 +4061,7 @@ function swapUserData(newUid){
       fbUser=user||null;
       if(user && !user.isAnonymous) swapUserData(user.uid);
       if(user && !user.isAnonymous) initialSync();
+      if(user && !user.isAnonymous) setTimeout(function(){ pushExpenseToCloud(); }, 4000);
       if(user && user.isAnonymous){
         fbUsername="Khách";
         renderAccount();
@@ -4371,6 +4427,18 @@ function deletePhotoFromCloud(pid){
   photoRef(pid).delete().catch(function(){});
 }
 
+function pushExpenseToCloud(){
+  if(!cloudAllowed()||!fbDb) return Promise.resolve(false);
+  if(!expenseList.length) return Promise.resolve(false);
+  var now=new Date().toISOString();
+  return cloudCol().doc("sync_expense").get().then(function(doc){
+    if(doc.exists){
+      var d=doc.data().data||{};
+      if(Array.isArray(d.list)&&d.list.length>=expenseList.length) return false;
+    }
+    return cloudCol().doc("sync_expense").set({updatedAt:now, data:{list:expenseList, names:expNames, payments:expPayments, earnings:earningList}}).then(function(){ return true; });
+  }).catch(function(){ return false; });
+}
 function uploadSync(){
   if(!cloudAllowed()||!fbDb||syncInFlight) return Promise.resolve(false);
   if(typeof navigator!=="undefined"&&!navigator.onLine){ setSyncStatus("Đang ngoại tuyến, sẽ tự đồng bộ khi có mạng.", true); return Promise.resolve(false); }
