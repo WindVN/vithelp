@@ -665,6 +665,7 @@ nav.tabs{padding:0 16px calc(18px + env(safe-area-inset-bottom))}
 .food-badge.seed{background:#1877F2;color:#fff;border:0}
 .food-badge.own{background:rgba(233,163,189,.14);color:#f0bcd0}
 .food-badge.rec{color:#7ddba3}
+.food-badge.noreview{color:#ff9a9e;border-color:rgba(229,72,77,.45);background:rgba(229,72,77,.12)}
 .food-badge.foody{color:#ff9a9e;border-color:rgba(229,72,77,.45);background:rgba(229,72,77,.12)}
 .food-addr{font-size:13px;color:#a79fa3;margin-top:14px;line-height:1.5}
 .food-dist{color:#9ecbff;font-weight:700}
@@ -2083,7 +2084,7 @@ function foodVisible(){
   var src;
   if(foodTab==="near"){
     if(!userLoc) return [];
-    src=FOOD_SPOTS.filter(function(x){ return x.why&&!isBlacklistedEntry(x)&&x.flag!=="no"&&!isFoodDeletedEntry(x); });
+    src=FOOD_SPOTS.filter(function(x){ return (x.why||x.flag==="noreview")&&!isBlacklistedEntry(x)&&x.flag!=="no"&&!isFoodDeletedEntry(x); });
     var withDist=[];
     src.forEach(function(x){
       var nb=foodNearestBranch(x, userLoc);
@@ -2091,7 +2092,7 @@ function foodVisible(){
     });
     src=withDist;
   } else if(foodTab==="seed"){
-    src=FOOD_SPOTS.filter(function(x){ return x.why&&!isBlacklistedEntry(x)&&x.flag!=="no"&&!isFoodDeletedEntry(x); });
+    src=FOOD_SPOTS.filter(function(x){ return (x.why||x.flag==="noreview")&&!isBlacklistedEntry(x)&&x.flag!=="no"&&!isFoodDeletedEntry(x); });
   } else if(foodTab==="black"){
     src=foodBlack.concat(foodBlackSeed());
   } else {
@@ -2132,6 +2133,7 @@ function foodCardHtml(x){
   var isShared=x.ownerUid&&fbUser&&x.ownerUid!==fbUser.uid;
   var badge=x.seed?'<span class="food-badge seed">Gợi ý từ Muse</span>':(isShared?'<span class="food-badge own">Của @'+esc(x.ownerName||"")+'</span>':'<span class="food-badge own">Quán của tôi</span>');
   if(x.flag==="rec") badge+=' <span class="food-badge rec">Được khen</span>';
+  if(x.flag==="noreview") badge+=' <span class="food-badge noreview">Chưa có đánh giá</span>';
   badge+=foodFoodyTag(x);
   var seedMark=(x.flag==="seed"||x.seeding)?'<span class="food-seed-flag">!!! </span>':"";
   var rate=x.rating?'<span class="food-rate">★ '+x.rating+(x.why&&x.why.gc?' · '+fmtNum(x.why.gc):"")+'</span>':"";
@@ -2234,6 +2236,7 @@ function openFoodView(id){
   var seedMark=(x.flag==="seed"||x.seeding)?'<span class="food-seed-flag">!!! </span>':"";
   var badge=x.seed?'<span class="food-badge seed">Gợi ý từ Muse</span>':'<span class="food-badge own">Quán của tôi</span>';
   if(x.flag==="rec") badge+=' <span class="food-badge rec">Được khen</span>';
+  if(x.flag==="noreview") badge+=' <span class="food-badge noreview">Chưa có đánh giá</span>';
   badge+=foodFoodyTag(x);
   if(foodTab==="black") badge='<span class="food-badge">Không recommend</span>';
   var disp=foodBranchFor(x);
@@ -2263,6 +2266,8 @@ function openFoodView(id){
       }
     }
     if(why.t) h+='<div class="food-view-note">'+esc(why.t)+'</div>';
+  } else if(x.flag==="noreview"){
+    h+='<div class="food-view-note">Đã kiểm tra nhiều lần trên TikTok, Google và Foody mà không tìm thấy đánh giá nào cho quán này.</div>';
   } else {
     h+='<div class="food-view-note">Chưa có đánh giá nào được chấm cho quán này. Mở Google Maps hoặc TikTok để xem comment.</div>';
   }
@@ -2303,9 +2308,9 @@ function renderFood(){
   var list=foodVisible();
   var sig=foodTab+"|"+(foodFilter.cuisine||"")+"|"+foodFilter.price+"|"+foodFilter.dist+"|"+(foodFilter.favOnly?"1":"")+"|"+(foodFilter.q||"")+"|"+foodFilter.sort;
   if(sig!==foodSig){ foodSig=sig; foodShown=FOOD_PAGE; }
-  var seedBase=FOOD_SPOTS.filter(function(x){ return x.why&&!isBlacklistedEntry(x)&&x.flag!=="no"&&!isFoodDeletedEntry(x); }).length;
+  var seedBase=FOOD_SPOTS.filter(function(x){ return (x.why||x.flag==="noreview")&&!isBlacklistedEntry(x)&&x.flag!=="no"&&!isFoodDeletedEntry(x); }).length;
   var seedNo=0; FOOD_SPOTS.forEach(function(x){ if(x.flag==="no") seedNo++; });
-  var nearTotal=FOOD_SPOTS.filter(function(x){ return x.why&&!isBlacklistedEntry(x)&&x.flag!=="no"&&!isFoodDeletedEntry(x)&&(x.geo||(x.branches||[]).some(function(b){ return b.geo; })); }).length;
+  var nearTotal=FOOD_SPOTS.filter(function(x){ return (x.why||x.flag==="noreview")&&!isBlacklistedEntry(x)&&x.flag!=="no"&&!isFoodDeletedEntry(x)&&(x.geo||(x.branches||[]).some(function(b){ return b.geo; })); }).length;
   var total=foodTab==="seed"?seedBase:(foodTab==="black"?foodBlack.length+seedNo:(foodTab==="near"?nearTotal:foodAllMine().length));
   var cnt=document.getElementById("foodCount");
   if(cnt) cnt.textContent=list.length+" / "+total+" quán";
